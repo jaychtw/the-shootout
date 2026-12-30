@@ -1,8 +1,8 @@
 # The Shootout · 水果大亂鬥
 
-Take a red panda, four friends and five kinds of fruit into a sunny orchard. Every splat adds a little paint. There are no teams, scores, knockouts or winners.
+Choose a red panda, bunny, Shiba, raccoon or kitten. The other four join you in a sunny orchard with five kinds of fruit. Every splat adds a little paint. There are no teams, scores, knockouts or winners.
 
-在果園裡當一隻小貓熊，跟四位動物朋友一起用水果作畫。沒有分數，也沒有輸贏。時間到了，鏡頭會帶你繞一圈果園，看看每位朋友身上沾了哪些顏色。
+選擇小貓熊、小白兔、柴犬、浣熊或小貓咪，在果園裡跟另外四位動物朋友一起用水果作畫。沒有分數，也沒有輸贏。時間到了，鏡頭會帶你繞一圈果園，看看每位朋友身上沾了哪些顏色。
 
 ![A red panda and four friends splashing fruit in the orchard](docs/orchard.jpg)
 
@@ -11,6 +11,8 @@ Take a red panda, four friends and five kinds of fruit into a sunny orchard. Eve
 ## Play
 
 Open `index.html` in a current WebGL 2 browser. The game also runs on a static server under any subdirectory. It needs no account, network service, CDN, build system or external API.
+
+Select a portrait before you play. You can also use Tab to focus the selected portrait and the arrow keys to change it. Your animal gets the last close-up in the replay.
 
 Use the plus and minus buttons to adjust the timer by 15 seconds. Select the numbers to enter an exact duration between 00:10 and 30:00. Use minutes and seconds separated by a colon, four digits in MMSS format, or one to three digits for total seconds.
 
@@ -24,7 +26,7 @@ Use the plus and minus buttons to adjust the timer by 15 seconds. Select the num
 | Pause | P or Esc | Pause button |
 | Sound | M or speaker | Speaker or pause menu |
 
-If the browser doesn't capture the mouse, move it to either edge to keep turning, or use the arrow keys. The pause screen includes volume, language, resume and early finish. Switching tabs pauses play. Duration, language and sound preferences stay on the device if local storage is available.
+If the browser doesn't capture the mouse, move it to either edge to keep turning, or use the arrow keys. The pause screen includes volume, language, resume and early finish. Switching tabs pauses play. Character, duration, language and sound preferences stay on the device if local storage is available.
 
 - **Strawberries** make bright pink splashes.
 - **Oranges** cover a wider patch.
@@ -38,7 +40,7 @@ When time runs out, a 22-second camera tour shows the actual painted scene, with
 
 Run `node build.cjs` to package the current source, artwork, font, engine and license notices into a single offline file named `The-Shootout.html`. The optional first argument changes the output path.
 
-Run `node tests/round.cjs` with `@napi-rs/canvas` available to Node for simulation regression checks. The checks use a fixed random seed and exercise all five fruits, the opening shot, deck and ramp traversal, a jump, a sustained play sequence, the final tour and a portrait reset. The optional test dependency was checked with version 0.1.100. The browser game has no Node dependencies.
+Run `node tests/round.cjs` with `@napi-rs/canvas` available to Node for simulation regression checks. The checks use a fixed random seed and exercise all five playable animals and fruit types, the opening shot, deck and ramp traversal, a jump, a sustained play sequence, the final tour and a portrait reset. The optional test dependency was checked with version 0.1.100. The browser game has no Node dependencies.
 
 ## Implementation
 

@@ -428,7 +428,7 @@ window.makeAnimal=function(kind='panda') {
   tail.rotation.z-=amount*.34;
  }
  let phase=0,offset=Object.keys(colors).indexOf(kind)*1.37;
- function animate(t,dt,speed,pitch,kick,hit,cheer){
+ function animate(t,dt,speed,pitch,kick,hit,cheer,player=false){
   phase+=dt*(speed?8.8+speed*5.4:0);
   const step=Math.sin(phase)*speed, joy=cheer?1:0, idle=t*3.64+offset;
   const bounce=Math.max(0,Math.sin(1.55*idle))*joy;
@@ -448,10 +448,9 @@ window.makeAnimal=function(kind='panda') {
   aim.rotation.set(elevation,-.26*joy,0,'YXZ');
   aim.position.x=Math.max(0,pitch)*.077+.053*bounce;
   gun.position.z=-.51+.113*kick;
-  if(panda)brace(.35*(1-joy));
+  brace(player?.35*(1-joy):0);
  }
  // Anchor the juice texture to skin, clothes and equipment through every pose.
- if(panda)brace(.35);
  root.updateMatrixWorld(true);
  root.traverse(m=>{
   if(!m.isMesh||m.userData.clean)return;

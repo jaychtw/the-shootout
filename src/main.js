@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id), icons={
-  plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+  check:'M4 12l5.5 5.5L20 6',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
   play:'M6 4v16l14-8z',pause:'M6 4h3v16H6zM15 4h3v16h-3z',
   time:'M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 9v4l3 1M10 2h4M18 6l1-1',
   help:'M6.6 7.6c.2-7.7 12.5-7.1 11 .5-.7 3.4-5.7 3.2-5.7 6.7M12 20v.4',
@@ -17,6 +17,7 @@ function icon(n){
   return '<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="'+(['play','pause'].includes(n)?'currentColor':'none')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(n==='help'?3.7:n==='plus'||n==='minus'?3.3:2.45)+'"><path d="'+icons[n]+'"/></svg>';
 }
 const en={
+  playAs:'Play as',character:'Choose your animal',you:' · You',
   time:'Round time',less:'15 seconds shorter',more:'15 seconds longer',play:'Play',lang:'繁',switch:'切換為繁體中文',
   help:'How to play',pause:'Pause',paused:'Paused',resume:'Resume',finish:'End & replay',replay:'Watch again',new:'New round',
   mute:'Mute',unmute:'Unmute',volume:'Volume',back:'Got it',shoot:'Shoot',jump:'Jump',
@@ -24,11 +25,12 @@ const en={
   desktop:[['W A S D','Move'],['Mouse / ↑↓←→','Aim'],['Left click / F','Hold to shoot'],['1–5 / Wheel','Switch fruit'],['Space','Jump'],['P / Esc','Pause']],
   mobile:[['Left stick','Move'],['Swipe','Aim'],['Target','Hold to shoot & drag to aim'],['Tap fruit','Switch fruit'],['↑','Jump']],
   clock:'Minutes and seconds, 00:10 to 30:00',fruit:'Switch fruit',
-  names:['Strawberry','Orange','Kiwi','Blueberry','Grapes'],cast:['Red panda · You','Bunny','Shiba','Raccoon','Kitten'],
+  names:['Strawberry','Orange','Kiwi','Blueberry','Grapes'],cast:['Red panda','Bunny','Shiba','Raccoon','Kitten'],
   photo:'Save this view',tour:'Orchard replay',done:'After the splash',start:'Opening the orchard…',
   error:'This game needs WebGL. Open the downloaded file in a current browser with hardware acceleration enabled.',oops:'Orchard unavailable'
 };
 const zh={
+  playAs:'選擇角色',character:'選擇動物角色',you:'・你',
   time:'遊戲時間',less:'減少 15 秒',more:'增加 15 秒',play:'開始遊戲',lang:'EN',switch:'Switch to English',
   help:'玩法說明',pause:'暫停',paused:'遊戲暫停',resume:'繼續',finish:'結束並回顧',replay:'再看一次',new:'再玩一場',
   mute:'關閉音效',unmute:'開啟音效',volume:'音量',back:'知道了',shoot:'發射',jump:'跳躍',
@@ -36,7 +38,7 @@ const zh={
   desktop:[['W A S D','移動'],['滑鼠 ／ 方向鍵','瞄準'],['左鍵 ／ F','按住連發'],['1–5 ／ 滾輪','切換水果'],['空白鍵','跳躍'],['P ／ Esc','暫停']],
   mobile:[['左搖桿','移動'],['滑動畫面','瞄準'],['準星鍵','按住連發，拖曳瞄準'],['點選水果','切換水果'],['↑','跳躍']],
   clock:'分與秒，最短 00:10，最長 30:00',fruit:'切換水果',
-  names:['草莓','柳橙','奇異果','藍莓','葡萄'],cast:['小貓熊・你','小白兔','柴犬','浣熊','小貓咪'],
+  names:['草莓','柳橙','奇異果','藍莓','葡萄'],cast:['小貓熊','小白兔','柴犬','浣熊','小貓咪'],
   photo:'儲存照片',tour:'果園回顧',done:'繽紛果園',start:'正在準備果園…',
   error:'遊戲需要 WebGL。請用支援硬體加速的新版瀏覽器開啟下載的檔案。',oops:'暫時無法開啟果園'
 };
@@ -46,13 +48,14 @@ let touch=matchMedia('(pointer:coarse)').matches;
 const setting='shootout.jc.v1',clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 let prefs={};
 try{prefs=JSON.parse(localStorage.getItem(setting))||{}}catch{}
+let character=Number.isInteger(prefs.character)&&prefs.character>=0&&prefs.character<en.cast.length?prefs.character:0;
 let duration=Number.isInteger(prefs.time)?clamp(prefs.time,10,1800):120;
 let lang=prefs.lang==='zh'||(!prefs.lang&&/^zh/i.test(navigator.language))?zh:en;
 audio.volume=Number.isFinite(prefs.volume)?clamp(prefs.volume,0,1):.65;audio.muted=prefs.mute===true;
 let mode='home',game,renderer,selected=0,remaining=0,tourTime=0,tourId=-1,last=0,still=false,hadLock=false;
 let quickShot=false,joyX=0,joyZ=0,buttonHeld=false,dragging=false,lastTick='',corner=0;
 function save(){
-  try{localStorage.setItem(setting,JSON.stringify({lang:lang===zh?'zh':'en',time:duration,volume:audio.volume,mute:audio.muted}))}catch{}
+  try{localStorage.setItem(setting,JSON.stringify({lang:lang===zh?'zh':'en',time:duration,character,volume:audio.volume,mute:audio.muted}))}catch{}
 }
 const pad=n=>String(n).padStart(2,'0'),clock=n=>pad(Math.floor(n/60))+':'+pad(n%60);
 function setTime(n){
@@ -81,9 +84,38 @@ function guide(which){
   $(which+'Guide').innerHTML=lang[which].map(([k,v])=>'<b>'+(k==='W A S D'?k.split(' '):[k]).map(s=>'<kbd>'+s+'</kbd>').join('')+'</b><span>'+v+'</span>').join('');
 }
 function replayLabel(){
-  $('label').textContent=mode==='done'?lang.done:tourId===-1?lang.tour:lang.cast[tourId];
+  $('label').textContent=mode==='done'?lang.done:tourId===-1?lang.tour:lang.cast[tourId]+(tourId===game?.player?lang.you:'');
   setIcon('freeze',still?'play':'pause',still?lang.resume:lang.pause);
 }
+const roster=$('roster');
+function showCharacter(){
+  $('animalName').textContent=lang.cast[character];
+  lang.cast.forEach((name,i)=>{
+    const el=roster.children[i];
+    label(el,name);
+    el.tabIndex=i===character?0:-1;
+    el.setAttribute('aria-checked',String(i===character));
+  });
+}
+function pick(i){
+  if(mode!=='home')return;
+  character=i;showCharacter();save();
+  audio.start();audio.trigger('tap',i);
+}
+en.cast.forEach((_,i)=>{
+  const el=document.createElement('button');
+  el.type='button';el.className='portrait';el.setAttribute('role','radio');
+  el.style.setProperty('--face',100*i/(en.cast.length-1)+'%');
+  el.innerHTML='<i>'+icon('check')+'</i>';
+  el.onclick=()=>pick(i);
+  el.onkeydown=e=>{
+    const n=en.cast.length;
+    const move={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:n-1}[e.key];
+    if(move===undefined||mode!=='home'||e.ctrlKey||e.altKey||e.metaKey)return;
+    e.preventDefault();pick((move+n)%n);roster.children[character].focus();
+  };
+  roster.appendChild(el);
+});
 function language(){
   document.documentElement.lang=lang===zh?'zh-Hant-TW':'en';
   document.title=lang===zh?'水果大亂鬥 · Jolly Chubby Studio':'The Shootout · Jolly Chubby Studio';
@@ -94,7 +126,7 @@ function language(){
   for(let i=0;i<5;i++)label(dock.children[i],lang.names[i]+' ('+(i+1)+')');
   $('heading').textContent=mode==='pause'?lang.paused:mode==='error'?lang.oops:lang.help;
   $('back').textContent=mode==='pause'?lang.resume:lang.back;
-  guide('desktop');guide('mobile');volume();replayLabel();
+  showCharacter();guide('desktop');guide('mobile');volume();replayLabel();
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 function select(i,sound=true){
@@ -135,7 +167,7 @@ function screen(next){
   $('heading').textContent=mode==='pause'?lang.paused:mode==='error'?lang.oops:lang.help;
   $('back').textContent=mode==='pause'?lang.resume:lang.back;
   $('tools').hidden=!$('veil').hidden||mode==='loading';
-  $('home').inert=!$('veil').hidden;
+  $('home').inert=!$('veil').hidden||mode==='loading';
   if(!active){
     if(document.pointerLockElement===canvas)document.exitPointerLock?.();
     clearInput();
@@ -174,7 +206,7 @@ function start(){
       }
       if(!game)game=createGame(renderer,audio,reduced);
       game.resize(innerWidth,innerHeight);
-      game.reset();select(0,false);remaining=duration;
+      game.reset(character);select(0,false);remaining=duration;
       $('readout').textContent=lastTick=clock(duration);
       $('target').classList.toggle('on',game.focused);
       game.render();screen('play');last=performance.now();

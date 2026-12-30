@@ -65,6 +65,22 @@ for(let s=0;s<=game.length;s+=.25){
 assert.equal(marks,finalMarks);assert.equal(portraits.size,5);
 assert(objects<160,'Fruit pool and batched splashes should remain bounded');
 assert(sounds.includes('launch')&&sounds.includes('splash'));
+// Change player several times in the same scene, with no duplicate actors.
+for (const id of [1, 2, 4, 3, 0]) {
+  game.reset(id);assert.equal(game.player,id);
+  const who=actors[id].root;
+  assert.deepEqual(who.position.toArray(),[0,0,8]);
+  assert.equal(new Set(actors.map(a=>a.root.position.toArray().join(','))).size,5);
+  assert.equal(marks,0);
+  hits.length=0;
+  c.fire=true;run(1);c.fire=false;run(22);
+  assert.deepEqual(hits[0],[id===1?0:1,0]);
+  c.z=1;run(20);assert(who.position.z<7);
+  game.finish();
+  const cast=Array.from({length:5},(_,i)=>game.tour(5+i*2.8,.02));
+  assert.equal(cast[4],id);assert.equal(new Set(cast).size,5);
+  assert(actors.every(a=>a.root.visible));
+}
 game.resize(390,844);game.reset();
 assert(game.focused);assert.equal(marks,0);assert.equal(hero.position.z,8);
 console.log('Round checks passed. Reviewed five fruit types, movement, collisions, paint, portraits and reset.');

@@ -5,6 +5,7 @@ const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const data = (f, mime) => 'data:' + mime + ';base64,' + fs.readFileSync(path.join(__dirname, f)).toString('base64');
 const css = read('src/style.css')
   .replace('../vendor/Fredoka.ttf', () => data('vendor/Fredoka.ttf', 'font/ttf'))
+  .replace('../assets/faces.webp', () => data('assets/faces.webp', 'image/webp'))
   .replace('../assets/picnic.webp', () => data('assets/picnic.webp', 'image/webp'));
 const licenses = ['vendor/THREE-LICENSE.txt', 'vendor/OFL.txt'].map(read).join('\n');
 const game = read('index.html')

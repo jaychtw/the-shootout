@@ -48,32 +48,38 @@ function createGame(renderer,sfx,reduced){
     scene.add(rig.root,shade);
     return {i,rig,shade,coat:Juice.coat(rig),p:rig.root.position,vel:new V(),goal:new V(),to:new V()};
   });
-  const hero=animals[0],shots=[],rack=fruits.map(()=>[]),controls={x:0,z:0,fire:false,jump:false};
+  let hero=animals[0];
+  const shots=[],rack=fruits.map(()=>[]),controls={x:0,z:0,fire:false,jump:false};
   let t=0,yaw=0,pitch=0,chatter=0,camDist=3.55,focus=false;
   function choose(a,f){
     a.f=f;a.rig.setColor(fruits[f].color);
   }
-  function reset(){
+  function reset(player=0){
+    // Keep identities stable for portraits and paint. Only the two spawn
+    // assignments change when a different animal holds the camera.
+    hero=animals[player]||animals[0];
     while(shots.length)stash(shots.pop());
     paint.reset();effects.reset();scene.fog.near=22;
     t=yaw=0;pitch=-.126;chatter=2;camDist=camera.aspect<1.02?4.95:3.55;
     Object.assign(controls,{x:0,z:0,fire:false,jump:false});
     for(const a of animals){
-      const [x,z,rotation]=spawn[a.i];
+      const slot=a===hero?0:a.i===0?hero.i:a.i;
+      const [x,z,rotation]=spawn[slot];
+      a.rig.root.visible=true;
       a.p.set(x,floorAt(solids,x,z),z);
       a.rig.root.rotation.y=rotation;
       a.vel.set(0,0,0);
-      Object.assign(a,{kick:0,hit:0,speed:0,cd:a.i?.47+a.i*.29:0,wait:.62+a.i*.46,
-        standing:true,opponent:hero,aim:0,retarget:.92+a.i*.31});
+      Object.assign(a,{kick:0,hit:0,speed:0,cd:slot?.47+slot*.29:0,wait:.62+slot*.46,
+        standing:true,opponent:hero,aim:0,retarget:.92+slot*.31});
       a.goal.copy(a.p);
-      choose(a,[0,4,1,3,2][a.i]);a.coat.reset();
+      choose(a,[0,4,1,3,2][slot]);a.coat.reset();
       pose(a,0,false);
     }
     cameraFollow(0);sight();
   }
   function pose(a,dt,cheer){
     a.kick=Math.max(0,a.kick-dt*5.8);a.hit=Math.max(0,a.hit-dt*3.7);
-    a.rig.animate(t,dt,a.speed,a.aim,a.kick,a.hit,cheer&&!reduced);
+    a.rig.animate(t,dt,a.speed,a.aim,a.kick,a.hit,cheer&&!reduced,a===hero);
     a.coat.update();
     const p=a.p,ground=floorAt(solids,p.x,p.z,p.y+.25);
     a.shade.position.set(p.x,ground+.014,p.z);
@@ -117,7 +123,7 @@ function createGame(renderer,sfx,reduced){
     a.speed=clamp(Math.hypot(p.x-beforeX,p.z-beforeZ)/Math.max(dt*speed,.001),0,1);
   }
   function cameraFollow(dt){
-    // Offset the pivot so the crosshair stays clear of the panda's head.
+    // Offset the pivot so the crosshair stays clear of the player's head and ears.
     const narrow=camera.aspect<1.02;
     right.set(Math.cos(yaw),0,-Math.sin(yaw));
     forward.set(-Math.sin(yaw),0,-Math.cos(yaw));
@@ -172,10 +178,10 @@ function createGame(renderer,sfx,reduced){
     const start=a.p.clone();start.y+=.98;
     const barrel=from.clone().sub(start),blocked=paint.ray(start,barrel.clone().normalize(),barrel.length());
     const wall=blocked||paint.ray(from,d,46);
-    const b={a,obj,d,f,wall,left:blocked?0:wall?.dist??46,speed:speeds[f]*(a.i?.69:1),drip:0};
+    const b={a,obj,d,f,wall,left:blocked?0:wall?.dist??46,speed:speeds[f]*(a===hero?1:.69),drip:0};
     shots.push(b);
     a.kick=1;
-    sfx.trigger('launch',f,a.i?.38/(1+hero.p.distanceTo(a.p)*.18):1);
+    sfx.trigger('launch',f,a===hero?1:.38/(1+hero.p.distanceTo(a.p)*.18));
     effects.burst(from,d,f,.43);
   }
   function impact(b,hit){
@@ -245,7 +251,7 @@ function createGame(renderer,sfx,reduced){
     move(hero,cs*controls.x-sn*controls.z,-sn*controls.x-cs*controls.z,5.68,dt);
     hero.rig.root.rotation.y=yaw;hero.aim=pitch+.07;
     pose(hero,dt,false);
-    for(let i=1;i<animals.length;i++)think(animals[i],dt);
+    for(const a of animals)if(a!==hero)think(a,dt);
     cameraFollow(dt);sight();
     hero.cd=Math.max(0,hero.cd-dt);
     if(controls.fire&&!hero.cd){
@@ -267,7 +273,7 @@ function createGame(renderer,sfx,reduced){
     effects.reset();hero.rig.root.visible=true;
     for(const a of animals){a.speed=a.aim=a.kick=a.hit=0;pose(a,0,false)}
     tours.length=0;
-    for(const a of [...animals.slice(1),hero]){
+    for(const a of [...animals.filter(other=>other!==hero),hero]){
       const center=a.p.clone();center.y+=1.09;
       const facing=a.rig.root.rotation.y;
       let best=-Infinity,theta=facing;
@@ -316,6 +322,7 @@ function createGame(renderer,sfx,reduced){
   return {
     reset,update,controls,finish,tour,length,
     get focused(){return focus},
+    get player(){return hero.i},
     look(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.14,.76)},
     select(i){choose(hero,i)},
     resize(w,h){
